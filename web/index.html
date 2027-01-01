@@ -21,6 +21,7 @@
       <input type="search" name="q" placeholder="دور على فيلم…" aria-label="بحث" autocomplete="off">
     </form>
     <nav>
+      <a class="nav-link" href="/upload.html">ارفع فيديو</a>
       <a class="nav-link" href="/dl/">التطبيق</a>
       <button class="btn btn-sm btn-ghost hidden" id="install-btn" type="button">ثبّت التطبيق</button>
     </nav>
@@ -36,6 +37,9 @@
         <input name="title" type="text" placeholder="الاسم (اختياري)" aria-label="اسم الفيديو" style="max-width:180px">
         <button class="btn btn-primary" type="submit">واتش بارتي</button>
       </form>
+      <div style="margin-top:10px">
+        <a class="btn btn-sm" href="/upload.html">📤 أو ارفع فيديو من جهازك واخد لينك</a>
+      </div>
       <div id="links-list" style="margin-top:10px"></div>
       <form id="link-form" style="display:flex;gap:8px;margin-top:10px">
         <input name="url" type="url" dir="ltr" placeholder="احفظ لينك لوقت تاني…" aria-label="حفظ لينك" style="flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:var(--surface);padding:0 12px" required>

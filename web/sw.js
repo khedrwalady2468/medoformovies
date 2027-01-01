@@ -1,4 +1,4 @@
-const CACHE = "movies-v2";
+const CACHE = "movies-v3";
 const SHELL = [
   "/", "/index.html", "/search.html", "/item.html", "/room.html", "/login.html", "/offline.html",
   "/styles.css", "/app.js", "/search.js", "/item.js", "/room.js", "/login.js", "/config.js",

@@ -350,6 +350,36 @@ async function handleDeleteWatchlist(env: Env, id: string): Promise<Response> {
   return json({ ok: true });
 }
 
+// ---------- Upload (ارفع فيديو واخد لينك) ----------
+// Streams the multipart body straight through to catbox.moe (free, no ads,
+// permanent direct links with Range support). Nothing is stored on our side.
+
+async function handleUpload(req: Request, _env: Env): Promise<Response> {
+  const ct = req.headers.get("content-type") || "";
+  if (!ct.startsWith("multipart/form-data") || !req.body) {
+    return json({ error: "bad_request", message: "expected multipart/form-data" }, 400);
+  }
+  // envs.sh (free, no ads, permanent-ish direct links). We tried catbox/litterbox
+  // first, but they answer 412 "Invalid uploader" to Worker egress IPs.
+  try {
+    const upstream = await fetch("https://envs.sh", {
+      method: "POST",
+      headers: {
+        "content-type": ct,
+        "User-Agent": "medoformovies/1.0 (+https://medoformovies.pages.dev)",
+      },
+      body: req.body,
+    });
+    const text = (await upstream.text()).trim();
+    if (!upstream.ok || !/^https:\/\/[^\s]+$/.test(text)) {
+      return json({ error: "upload_failed", status: upstream.status, detail: text.slice(0, 200) }, 502);
+    }
+    return json({ ok: true, url: text });
+  } catch (err) {
+    return json({ error: "upload_failed", detail: String(err).slice(0, 200) }, 502);
+  }
+}
+
 // ---------- Progress (كمّل مشاهدة) ----------
 
 async function detailForItem(env: Env, id: string): Promise<CatalogDetail | null> {
@@ -480,6 +510,7 @@ export default {
         const id = path.slice("/api/links/".length);
         return applyCors(req, env, await handleDeleteLink(req, env, id));
       }
+      if (path === "/api/upload" && req.method === "POST") return applyCors(req, env, await handleUpload(req, env));
       if (path === "/api/progress" && req.method === "GET") return applyCors(req, env, await handleListProgress(env));
       if (path === "/api/progress" && req.method === "POST") return applyCors(req, env, await handleSaveProgress(req, env));
       if (path.startsWith("/api/progress/") && req.method === "DELETE") {

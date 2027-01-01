@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0d12">
+  <title>ارفع فيديو — MedoForMovies</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="/index.html">
+      <img src="/icons/icon-192.png" alt="">
+      <span>MedoForMovies</span>
+    </a>
+    <nav>
+      <a class="nav-link" href="/index.html">المكتبة</a>
+      <a class="nav-link" href="/dl/">التطبيق</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="section" style="max-width:680px;margin:0 auto">
+      <div class="section-title"><h2>ارفع فيديو وخد لينك</h2></div>
+      <p class="muted small" style="line-height:1.7">
+        اختار فيديو من جهازك (حتى 95 ميجا) — هيترفع على استضافة مجانية بدون إعلانات، وهترجع لك لينك مباشر تشغّله في «واتش بارتي» مع صحابك.
+        ارفع بس محتوى بتملكه أو مسموح لك بمشاركته.
+      </p>
+
+      <form id="up-form" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+        <input id="up-file" type="file" accept="video/*" required>
+        <input id="up-title" type="text" maxlength="120" placeholder="اسم الفيديو (اختياري)" aria-label="اسم الفيديو">
+        <button class="btn btn-primary" id="up-btn" type="submit">ارفع</button>
+      </form>
+
+      <div id="up-progress" class="note hidden" style="margin-top:12px"></div>
+      <div id="up-result" class="hidden" style="margin-top:14px">
+        <label class="small muted" for="up-link">اللينك المباشر:</label>
+        <input id="up-link" type="text" dir="ltr" readonly>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn btn-primary" id="up-party" type="button">واتش بارتي باللينك ده</button>
+          <button class="btn" id="up-copy" type="button">انسخ اللينك</button>
+        </div>
+        <video id="up-preview" controls playsinline style="width:100%;margin-top:14px;border-radius:12px;background:#000"></video>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/upload.js"></script>
+</body>
+</html>
