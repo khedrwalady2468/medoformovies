@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.dev.vars
+dist/
+build/
+*.keystore
+*.jks
+release.keystore
+.env*
+android/.gradle/
+android/app/build/
+*.apk
