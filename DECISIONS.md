@@ -93,3 +93,13 @@
 - **ملاحظة Pages:** Cloudflare Pages بيعمل clean URLs — `/room.html?r=..` بيتحوّل 308 لـ`/room?r=..` (وكذلك `/login.html` → `/login`)؛ الروابط والـquery بتفضل شغالة.
 - **اختبار Live بمتصفح حقيقي على الموقع المنشور:** login بالكود الحقيقي → 4 صفوف/96 كارت → بحث → صفحة Sex Madness → واتش بارتي (لينك مشاركة بنطاق الإنتاج) → عضوين + presence + شات → تبديل مصدر لـmp4 خارجي → play/pause/seek متزامنين → `/dl/` بيوريني الإصدار 1.0.0 وحجم 3.7MB وزر الـAPK. كله نجح.
 - **الـAPK المنشور:** `https://medoformovies.pages.dev/dl/MedoForMovies.apk` (3.7MB، SHA-256 في `dist/MedoForMovies.apk.sha256` وصفحة `/dl/`).
+
+## إضافات 2027-01-01 (متأخر)
+
+- **قائمتي (watchlist):** جدول D1 `watchlist` + `GET/POST /api/watchlist` و`DELETE /api/watchlist/:id`، زرار في صفحة الفيلم، وصف في الرئيسية. متجرّب لايف (add/list/delete).
+- **كمّل مشاهدة وشفتها (progress):** جدول D1 `progress` + `GET/POST /api/progress` و`DELETE /api/progress/:id`. المشغل بيحفظ كل 5 ثواني، بيكمل تلقائي من آخر لحظة، وبيعلّم «شفتها» عند النهاية. الرئيسية بتعرض صفين «كمّل مشاهدة» و«شفتها». متجرّب لايف.
+- **TMDB (metadata فقط):** صفوف «أحدث أفلام / أعلى تقييم / أحدث مسلسلات» بمعرف `tmdb:movie|series/<id>`؛ محتاجة `TMDB_KEY` (v4 Read Access Token) في `./deploy.sh`، **لسه غير مفعّلة** لحد ما المفتاح يتحدد.
+- **رفع فيديو:** صفحة `/upload` + `POST /api/upload` (Worker بيبث الـmultipart لـ envs.sh لأن catbox بيرفض IPs بتاعة Workers). حد 95MB، بيرجع لينك مباشر + زر «واتش بارتي باللينك ده». متجرّب E2E على الإنتاج.
+- **P2P مباشر (بدون رفع):** زر «شارك فيديو من جهازك (P2P)» في الغرفة؛ الغرفة بتنقل SDP/ICE عبر رسائل `signal` بين الأعضاء، والمضيف بيبعت الفيديو من جهازه بـ`captureStream()` + `RTCPeerConnection` (STUN Google، بدون TURN). الضيف بيستقبل stream في `<video srcObject>`؛ التحكم (play/pause/seek) من المضيف بس. متجرّب لايف بمتصفحين: الاتصال اشتغل والمزامنة (pause/play) نجحت. ملاحظة: بدون TURN، الاتصال على CGNAT/شبكات موبايل قد يفشل.
+- **شروط النشر:** `wrangler d1 execute --remote` بيقع بـ`fetch failed` أحيانًا (مشكلة شبكة مؤقتة)؛ وقتها ينفع `wrangler pages deploy ../dist/site --project-name medoformovies --branch main` مباشرة بعد `cp -R web/. dist/site/`.
+- **الريبو:** المشروع متدفوع على `github.com/khedrwalady2468/medoformovies` (الـpush على `anonymous260260a-arch/filmsnaps` مرفوض: الـSSH key بتاع `khedrwalady2468` ومش collaborator).

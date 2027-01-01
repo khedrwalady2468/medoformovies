@@ -195,6 +195,14 @@ export class Room implements DurableObject {
         this.broadcast({ t: "system", text: "resuming" }, null);
         break;
       }
+      case "signal": {
+        // WebRTC signaling passthrough (P2P direct video share). The payload
+        // is opaque SDP/ICE data; the DO never stores it.
+        if (m.data && typeof m.data === "object") {
+          this.broadcast({ t: "signal", from: clientId, name, to: typeof m.to === "string" ? m.to : null, data: m.data }, null);
+        }
+        break;
+      }
       case "resync":
         ws.send(JSON.stringify(this.snapshot()));
         break;

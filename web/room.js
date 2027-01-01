@@ -278,6 +278,17 @@ function initRoomPage() {
   let lastMsgAt = 0;
   let reconnectingShown = false;
 
+  // ---------- P2P local video share (WebRTC, host → guests directly) ----------
+  const RTC_CONF = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
+  let p2pLocal = null;          // { id, name, url } on the host
+  let p2pVideoEl = null;        // current <video> for a p2p source
+  let p2pIsGuest = false;       // true when receiving a remote stream
+  let p2pPeers = new Map();     // host: clientId -> RTCPeerConnection
+  let p2pGuestPc = null;        // guest: RTCPeerConnection
+  let p2pGuestHostId = null;
+  let p2pGuestCandidates = [];
+  let lastMembers = [];
+
   const wsBase = API_BASE.replace(/\/$/, "").replace(/^http/i, "ws");
 
   function setStatus(text, cls) {
@@ -321,9 +332,111 @@ function initRoomPage() {
   }
 
   async function hardSeek(t) {
-    if (!adapter) return;
+    if (!adapter || p2pIsGuest) return;
     guardRemote(800);
     await adapter.seek(Math.max(0, t));
+  }
+
+  // ---------- P2P helpers ----------
+  function closeHostPeers() {
+    for (const pc of p2pPeers.values()) { try { pc.close(); } catch { /* ignore */ } }
+    p2pPeers.clear();
+  }
+  function closeGuestPc() {
+    if (p2pGuestPc) { try { p2pGuestPc.close(); } catch { /* ignore */ } }
+    p2pGuestPc = null;
+    p2pGuestHostId = null;
+    p2pGuestCandidates = [];
+  }
+  function isHostingP2P() {
+    return !!(p2pLocal && currentSource && currentSource.kind === "p2p" && currentSource.url === "p2p:" + p2pLocal.id);
+  }
+  function ensureHostPeers() {
+    if (!isHostingP2P() || p2pIsGuest || !p2pVideoEl) { return; }
+    const ids = new Set(lastMembers.map((m) => m.clientId).filter((id) => id && id !== myClientId));
+    for (const [id, pc] of p2pPeers) {
+      if (!ids.has(id) || ["failed", "closed"].includes(pc.connectionState)) {
+        try { pc.close(); } catch { /* ignore */ }
+        p2pPeers.delete(id);
+      }
+    }
+    if (p2pVideoEl.readyState < 2) return; // no frames yet; retry on loadeddata
+    for (const id of ids) {
+      if (p2pPeers.has(id)) continue;
+      createHostPeer(id);
+    }
+  }
+  async function createHostPeer(peerId) {
+    if (!p2pVideoEl || p2pPeers.has(peerId)) return;
+    let pc;
+    try { pc = new RTCPeerConnection(RTC_CONF); } catch { toast("المتصفح مش بيدعم الاتصال المباشر", "err"); return; }
+    p2pPeers.set(peerId, pc);
+    try {
+      const stream = p2pVideoEl.captureStream ? p2pVideoEl.captureStream() : null;
+      if (stream) for (const track of stream.getTracks()) pc.addTrack(track, stream);
+    } catch { /* captureStream unavailable; offer still sent */ }
+    pc.onicecandidate = (e) => { if (e.candidate) send({ t: "signal", to: peerId, data: { candidate: e.candidate } }); };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") {
+        showNote("الاتصال المباشر مع ضيف فشل — غالبًا الشبكة (ممكن يجرّب Wi-Fi أو يستخدم اللينك المرفوع).", "warn");
+      }
+    };
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      send({ t: "signal", to: peerId, data: { type: "offer", sdp: offer.sdp } });
+    } catch {
+      p2pPeers.delete(peerId);
+      try { pc.close(); } catch { /* ignore */ }
+    }
+  }
+  async function handleSignal(m) {
+    const d = m.data;
+    if (!d || typeof d !== "object") return;
+    const from = m.from;
+    if (!from || from === myClientId) return;
+    if (d.type === "offer" && p2pVideoEl && p2pIsGuest) {
+      closeGuestPc();
+      p2pGuestHostId = from;
+      try {
+        const pc = new RTCPeerConnection(RTC_CONF);
+        p2pGuestPc = pc;
+        pc.onicecandidate = (e) => { if (e.candidate) send({ t: "signal", to: from, data: { candidate: e.candidate } }); };
+        pc.ontrack = (ev) => {
+          if (!p2pVideoEl) return;
+          const stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+          p2pVideoEl.srcObject = stream;
+          p2pVideoEl.play().catch(() => { /* user can press play */ });
+          showNote("متصل مباشرة بصاحب الغرفة (P2P)");
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed") showNote("الاتصال المباشر فشل — اطلب من صاحبك يرفع الفيديو لينك.", "err");
+        };
+        await pc.setRemoteDescription({ type: "offer", sdp: d.sdp });
+        for (const c of p2pGuestCandidates.splice(0)) {
+          try { await pc.addIceCandidate(c); } catch { /* ignore */ }
+        }
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        send({ t: "signal", to: from, data: { type: "answer", sdp: answer.sdp } });
+      } catch {
+        closeGuestPc();
+      }
+      return;
+    }
+    if (d.type === "answer") {
+      const pc = p2pPeers.get(from);
+      if (pc) { try { await pc.setRemoteDescription({ type: "answer", sdp: d.sdp }); } catch { /* ignore */ } }
+      return;
+    }
+    if (d.candidate) {
+      const hostPc = p2pPeers.get(from);
+      if (hostPc) { try { await hostPc.addIceCandidate(d.candidate); } catch { /* ignore */ } return; }
+      if (p2pGuestPc && from === p2pGuestHostId) {
+        if (p2pGuestPc.remoteDescription) { try { await p2pGuestPc.addIceCandidate(d.candidate); } catch { /* ignore */ } }
+        else p2pGuestCandidates.push(d.candidate);
+      }
+    }
   }
 
   // ---------- source loading ----------
@@ -335,6 +448,11 @@ function initRoomPage() {
     stalled = false;
     hideNote();
     if (adapter) { try { adapter.destroy(); } catch { /* ignore */ } adapter = null; }
+    closeHostPeers();
+    if (!(source.kind === "p2p" && isHostingP2P())) { /* keep host share only if still the active source */ }
+    if (source.kind !== "p2p" || !isHostingP2P()) closeGuestPc();
+    p2pVideoEl = null;
+    p2pIsGuest = false;
     // clear player box but keep gate removed
     playerBox.querySelectorAll("video, iframe, .player-inner").forEach((n) => n.remove());
     roomTitle.textContent = source.title || "";
@@ -346,6 +464,9 @@ function initRoomPage() {
       playerBox.style.background = "#000";
     }
 
+    const p2pSource = source.kind === "p2p";
+    const p2pHost = p2pSource && isHostingP2P();
+    if (p2pSource) p2pIsGuest = !p2pHost;
     if (source.kind === "youtube") {
       const host = document.createElement("div");
       host.className = "player-inner";
@@ -357,28 +478,47 @@ function initRoomPage() {
       video.setAttribute("playsinline", "");
       video.preload = "metadata";
       video.controls = true;
+      if (p2pSource) {
+        p2pVideoEl = video;
+        if (p2pHost) {
+          video.src = p2pLocal.url;
+          video.muted = false;
+          try { video.load(); } catch { /* ignore */ }
+        } else {
+          video.autoplay = true;
+          showNote("مستني الاتصال المباشر من صاحب الغرفة…");
+        }
+      }
       playerBox.appendChild(video);
       adapter = createFileAdapter(video);
+      if (p2pSource && p2pHost) {
+        video.addEventListener("loadeddata", () => ensureHostPeers());
+        video.addEventListener("playing", () => ensureHostPeers());
+      }
     }
 
     // local actions → server
     adapter.on("play", () => {
+      if (p2pIsGuest) return;
       if (applyingRemote || Date.now() < suppressUntil) return;
       suppressUntil = Date.now() + 800;
       send({ t: "play", at: adapter.getTime() });
     });
     adapter.on("pause", () => {
+      if (p2pIsGuest) return;
       if (applyingRemote || Date.now() < suppressUntil) return;
       suppressUntil = Date.now() + 800;
       send({ t: "pause", at: adapter.getTime() });
     });
     adapter.on("seeked", () => {
       stalled = false;
+      if (p2pIsGuest) return;
       if (applyingRemote || Date.now() < suppressUntil) return;
       suppressUntil = Date.now() + 800;
       send({ t: "seek", at: adapter.getTime() });
     });
     adapter.on("stall", () => {
+      if (p2pIsGuest) return;
       if (stalled) return;
       if (state && state.isPlaying) {
         stalled = true;
@@ -392,6 +532,7 @@ function initRoomPage() {
       }
     });
     adapter.on("error", (err) => {
+      if (p2pIsGuest) return;
       const msg = (err && err.message) || "مش قادر أشغّل الفيديو";
       showNote("الفيديو مش شغال: " + msg + " — الغرفة والشات لسه شغالين. جرّب المصدر تاني أو غيّره.", "err");
       toast(msg, "err");
@@ -401,13 +542,19 @@ function initRoomPage() {
       // let the server state stand; host can press play again
     });
 
-    try {
-      await adapter.load(source);
-    } catch (err) {
-      showNote("مش قادر أحمّل الفيديو: " + (err.message || ""), "err");
-      return;
+    if (!p2pIsGuest && !p2pHost) {
+      try {
+        await adapter.load(source);
+      } catch (err) {
+        showNote("مش قادر أحمّل الفيديو: " + (err.message || ""), "err");
+        return;
+      }
     }
-    if (source.kind !== "youtube" && source.rangeOk === false) {
+    if (p2pHost) {
+      try { await adapter.play(); } catch { /* user can press play */ }
+    }
+    if (p2pHost) ensureHostPeers();
+    if (source.kind !== "youtube" && source.kind !== "p2p" && source.rangeOk === false) {
       showNote("السيرفر مش بيدعم التقديم السريع — الـseek هيكون بطيء", "warn");
     }
     if (!ws || ws.readyState !== 1) return;
@@ -417,7 +564,7 @@ function initRoomPage() {
         guardRemote(1200);
         try { await adapter.play(); } catch { /* ignore */ }
         const exp = expectedPosition();
-        if (adapter.isReady() && Math.abs(adapter.getTime() - exp) > tol()) await hardSeek(exp);
+        if (!p2pIsGuest && adapter.isReady() && Math.abs(adapter.getTime() - exp) > tol()) await hardSeek(exp);
       }
     }
   }
@@ -444,9 +591,11 @@ function initRoomPage() {
         guardRemote(500);
         try { await adapter.pause(); } catch { /* ignore */ }
       }
-      const exp = expectedPosition();
-      if (adapter.isReady() && Math.abs(adapter.getTime() - exp) > tol()) {
-        await hardSeek(exp);
+      if (!p2pIsGuest) {
+        const exp = expectedPosition();
+        if (adapter.isReady() && Math.abs(adapter.getTime() - exp) > tol()) {
+          await hardSeek(exp);
+        }
       }
     }
   }
@@ -500,6 +649,7 @@ function initRoomPage() {
     else unreadEl.classList.add("hidden");
   }
   function renderMembers(members) {
+    if (Array.isArray(members)) { lastMembers = members; if (isHostingP2P()) ensureHostPeers(); }
     if (!membersEl || !Array.isArray(members)) return;
     membersEl.innerHTML = "";
     for (const m of members) {
@@ -593,6 +743,7 @@ function initRoomPage() {
         if (m.sourceVersion !== loadedSourceVersion && m.source) loadSource(m.source, m.sourceVersion);
         else applyRemote(m);
         break;
+      case "signal": handleSignal(m); break;
       case "chat": renderChat(m); break;
       case "presence": renderMembers(m.members || []); break;
       case "system": renderSystem(m.text || ""); break;
@@ -607,6 +758,7 @@ function initRoomPage() {
   // ---------- local correction loop (every second, no network) ----------
   setInterval(() => {
     if (!state || !state.isPlaying || !adapter) return;
+    if (p2pIsGuest) return;
     if (document.visibilityState !== "visible") return;
     if (!adapter.isReady() || adapter.isPaused()) return;
     const t = tol();
@@ -726,6 +878,28 @@ function initRoomPage() {
         catch { toast("مش قادر أنسخ اللينك — انسخه من المتصفح", "err"); }
         ta.remove();
       }
+    });
+  }
+
+  // ---------- P2P share local video (no upload) ----------
+  const p2pBtn = $("#p2p-btn");
+  const p2pFile = $("#p2p-file");
+  if (p2pBtn && p2pFile) {
+    p2pBtn.addEventListener("click", () => p2pFile.click());
+    p2pFile.addEventListener("change", () => {
+      const file = p2pFile.files && p2pFile.files[0];
+      p2pFile.value = "";
+      if (!file) return;
+      if (p2pLocal) { try { URL.revokeObjectURL(p2pLocal.url); } catch { /* ignore */ } }
+      closeHostPeers();
+      closeGuestPc();
+      p2pLocal = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())) , name: file.name || "فيديو", url: URL.createObjectURL(file) };
+      const source = { kind: "p2p", url: "p2p:" + p2pLocal.id, title: p2pLocal.name, poster: null, note: "P2P direct from host", rangeOk: false };
+      if (!send({ t: "source", source, at: 0 })) {
+        // offline fallback: just play locally
+        loadSource(source, loadedSourceVersion + 1);
+      }
+      showNote("البث المباشر من جهازك — صاحبك لازم يفضل متصل في نفس الوقت.");
     });
   }
 
