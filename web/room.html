@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0d12">
+  <title>غرفة المشاهدة — MedoForMovies</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="/index.html">
+      <img src="/icons/icon-192.png" alt="">
+      <span>MedoForMovies</span>
+    </a>
+    <span class="small muted" id="room-title" dir="auto" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <nav>
+      <a class="nav-link" href="/index.html">المكتبة</a>
+      <a class="nav-link" href="/dl/">التطبيق</a>
+    </nav>
+  </header>
+
+  <main class="room-main">
+    <div class="room-layout">
+      <section class="player-col">
+        <div class="player-box" id="player-box">
+          <div class="gate" id="gate">
+            <h2>واتش بارتي</h2>
+            <input id="join-name" type="text" maxlength="24" placeholder="اسمك (اختياري)" aria-label="اسمك" autocomplete="nickname">
+            <button class="btn btn-primary" id="join-btn" type="button">انضم واتفرج</button>
+            <div class="small muted" id="gate-hint">اكتب اسمك واضغط للدخول على الفيلم</div>
+          </div>
+        </div>
+
+        <div class="player-status">
+          <span class="status-pill" id="status"><span class="dot"></span><span id="status-text">جاهز</span></span>
+          <span class="status-pill" id="sync-pill">مزامنة</span>
+          <div class="members" id="members"></div>
+        </div>
+        <div class="note hidden" id="room-note"></div>
+
+        <div class="room-controls">
+          <button class="btn btn-sm btn-primary" id="share-btn" type="button">شارك الغرفة</button>
+          <button class="btn btn-sm" id="fullscreen-btn" type="button">ملء الشاشة</button>
+          <button class="btn btn-sm" id="retry-btn" type="button">جرّب المصدر تاني</button>
+        </div>
+
+        <form class="room-source" id="source-form">
+          <input id="source-input" type="text" dir="ltr" placeholder="غيّر المصدر: لينك mp4/m3u8/يوتيوب أو archive:…" aria-label="مصدر تاني">
+          <button class="btn btn-sm" id="source-btn" type="submit">غيّر</button>
+        </form>
+      </section>
+
+      <aside class="chat collapsed" id="chat">
+        <div class="chat-head">
+          <h2>الشات <span class="unread hidden" id="unread">0</span></h2>
+          <button class="btn btn-sm chat-toggle" id="chat-toggle" type="button">افتح</button>
+        </div>
+        <div class="chat-list" id="chat-list"></div>
+        <div class="chat-disabled hidden" id="chat-disabled">الشات بيعيد الاتصال… الفيديو هيفضل شغال</div>
+        <form class="chat-form" id="chat-form">
+          <textarea id="chat-input" maxlength="500" rows="1" placeholder="اكتب رسالة… (Enter للإرسال)" aria-label="رسالة"></textarea>
+          <button class="btn btn-primary btn-sm" type="submit">ابعت</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <div>Video courtesy of the Internet Archive</div>
+    <div>This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+  </footer>
+
+  <script type="module" src="/room.js"></script>
+</body>
+</html>

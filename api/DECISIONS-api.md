@@ -1,0 +1,10 @@
+- `SearchResult` gained an optional `cursor?: string | null` (pagination for "load more"); the rest of the Stage 3.1 contract is unchanged.
+- The live scrape API rejects `count < 100`, so `count=100` is used instead of the doc's `count=24`.
+- The archive.org metadata endpoint wraps the item in a `metadata` key; code reads `data.metadata ?? data`.
+- Env for the archive/tmdb adapters is bound through `registry.bindEnv(env)` (called from `src/index.ts`), so no file other than `registry.ts` imports `archive.ts` / `tmdb.ts`.
+- Direct file URL resolution (probe + kind) is a small local helper in `src/index.ts`, to keep `index.ts` free of catalog imports.
+- Home rows are cached as one response under `rows:v1` (6 h); the Stage 3.4 key list is used exactly (no extra per-row keys).
+- Search: page 1 uses the scrape API (cursor/hasMore), page > 1 uses advancedsearch; `hasMore` from the cursor or from a full 24-row page.
+- The room `welcome` message also carries `chat` (last 50 messages) so a joiner sees recent chat.
+- `POST /api/rooms/:id/revoke` and room reuse issue a fresh token and replace the stored sha256 hash, so old links die and the returned `shareUrl` works.
+- Stalled-client disconnect: the room stays paused and a `system` message is broadcast.

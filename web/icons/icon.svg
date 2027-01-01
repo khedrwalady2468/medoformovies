@@ -1,0 +1,14 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#0b0d12"/>
+  <!-- beige face rounded rect -->
+  <rect x="100" y="150" width="312" height="300" rx="60" ry="60" fill="#f5e1a4"/>
+  <!-- black hair block -->
+  <rect x="200" y="200" width="112" height="100" fill="#000"/>
+  <!-- left 3D glasses lens red -->
+  <rect x="150" y="220" width="80" height="60" fill="#e23c3c"/>
+  <!-- right 3D glasses lens cyan -->
+  <rect x="380" y="220" width="80" height="60" fill="#28c8e8"/>
+  <!-- dark frame for glasses -->
+  <rect x="148" y="218" width="84" height="64" fill="none" stroke="#000" stroke-width="4"/>
+  <rect x="378" y="218" width="84" height="64" fill="none" stroke="#000" stroke-width="4"/>
+</svg>

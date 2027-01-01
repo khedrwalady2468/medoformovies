@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0d12">
+  <title>حمّل التطبيق — MedoForMovies</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon-32.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .dl-wrap { max-width: 620px; margin: 0 auto; }
+    .dl-card { background: var(--surface); border: 1px solid rgba(255,255,255,.06); border-radius: var(--radius); padding: 18px; margin-top: 14px; }
+    .dl-card h2 { margin-bottom: 8px; }
+    .dl-steps { margin: 8px 0 0; padding-inline-start: 20px; line-height: 1.9; }
+    .dl-hash { direction: ltr; text-align: left; font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); word-break: break-all; margin-top: 10px; }
+    .dl-icon { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 10px; }
+    .dl-center { text-align: center; }
+    .dl-card .btn { width: 100%; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="/index.html">
+      <img src="/icons/icon-192.png" alt="">
+      <span>MedoForMovies</span>
+    </a>
+    <nav style="margin-inline-start:auto">
+      <a class="nav-link" href="/index.html">المكتبة</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="dl-wrap">
+      <div class="dl-card dl-center">
+        <img class="dl-icon" src="/icons/icon-512.png" alt="">
+        <h1>تطبيق MedoForMovies للأندرويد</h1>
+        <p class="muted" id="dl-sub">نفس المكتبة والغرف، بس كتطبيق على الموبايل من غير متصفح.</p>
+        <a class="btn btn-primary hidden" id="dl-btn" href="/dl/MedoForMovies.apk" download>حمّل الـAPK</a>
+        <p class="small muted hidden" id="dl-meta"></p>
+        <p class="small" id="dl-none" style="color:var(--danger)"></p>
+      </div>
+
+      <div class="dl-card" id="dl-howto">
+        <h2>خطوات التثبيت (مرة واحدة)</h2>
+        <ol class="dl-steps">
+          <li>من الموبايل افتح نفس الرابط ده واضغط «حمّل الـAPK».</li>
+          <li>لو المتصفح حذّرك من تحميل ملف غريب اختر «تنزيل على أي حال».</li>
+          <li>افتح الملف من التحميلات → لو طلب «السماح بتثبيت تطبيقات غير معروفة» فعّله لهذا المتصفح مرة واحدة.</li>
+          <li>اضغط «تثبيت» → افتح التطبيق → اكتب كود الدخول اللي صاحب المكتبة اداهولك.</li>
+        </ol>
+        <p class="small muted" style="margin-top:10px">لو انت على الكمبيوتر: حمّل الملف وابعته للموبايل (أو افتح صفحة التحميل من الموبايل).</p>
+      </div>
+
+      <div class="dl-card hidden" id="dl-hash-card">
+        <h2>بصمة الملف (للتأكد إنه نفس النسخة)</h2>
+        <div class="dl-hash" id="dl-hash"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div>MedoForMovies — تطبيق خاص بكود دخول</div>
+  </footer>
+
+  <script type="module">
+    const btn = document.getElementById("dl-btn");
+    const meta = document.getElementById("dl-meta");
+    const none = document.getElementById("dl-none");
+    const hashCard = document.getElementById("dl-hash-card");
+    const hashEl = document.getElementById("dl-hash");
+    try {
+      const r = await fetch("/dl/info.json", { cache: "no-store" });
+      if (!r.ok) throw new Error("no apk");
+      const info = await r.json();
+      btn.classList.remove("hidden");
+      meta.classList.remove("hidden");
+      none.textContent = "";
+      const mb = (info.size / (1024 * 1024)).toFixed(1);
+      meta.textContent = `الإصدار ${info.version} — ${mb} ميجا — آخر تحديث ${new Date(info.builtAt).toLocaleDateString("ar-EG")}`;
+      if (info.sha256) {
+        hashCard.classList.remove("hidden");
+        hashEl.textContent = info.sha256;
+      }
+    } catch {
+      none.textContent = "الـAPK لسه مش جاهز — صاحب المكتبة لازم يبنيه الأول.";
+    }
+  </script>
+</body>
+</html>

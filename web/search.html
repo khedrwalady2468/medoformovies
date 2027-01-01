@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0d12">
+  <title>بحث — MedoForMovies</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="/index.html">
+      <img src="/icons/icon-192.png" alt="">
+      <span>MedoForMovies</span>
+    </a>
+    <form class="header-search" action="/search.html" method="get" role="search">
+      <input type="search" name="q" id="q-input" placeholder="دور على فيلم…" aria-label="بحث" autocomplete="off">
+    </form>
+  </header>
+
+  <main>
+    <h1 id="results-title">نتايج البحث</h1>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">مفيش نتايج — جرّب كلمة تانية</div>
+    <div class="load-more hidden" id="load-more-wrap">
+      <button class="btn btn-primary" id="load-more" type="button">حمّل أكتر</button>
+    </div>
+  </main>
+
+  <footer>
+    <div>MedoForMovies</div>
+    <div>This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+  </footer>
+
+  <script type="module" src="/search.js"></script>
+</body>
+</html>
